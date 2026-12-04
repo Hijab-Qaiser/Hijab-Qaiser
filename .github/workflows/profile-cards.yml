@@ -1,0 +1,93 @@
+name: Update Profile Cards
+
+on:
+  schedule:
+    - cron: "0 0 * * *"
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths-ignore:
+      - "profile/**"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: profile-cards
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    name: Generate profile cards
+
+    steps:
+      - uses: actions/checkout@v6
+
+      # ── 3D contribution graph (calendar only, light + dark) ─────────────
+      - name: Generate 3D contribution graph
+        uses: yoshi389111/github-profile-3d-contrib@v0.9.3
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          USERNAME: ${{ github.repository_owner }}
+          SETTING_JSON: .github/profile/3d-settings.json
+
+      - name: Keep only the 3D calendar
+        run: |
+          mkdir -p profile
+          for mode in light dark; do
+            python3 .github/profile/strip_3d_overlays.py "profile-3d-contrib/contribution-3d-$mode.svg"
+            mv "profile-3d-contrib/contribution-3d-$mode.svg" profile/
+          done
+          rm -rf profile-3d-contrib
+
+      # ── Stats + languages cards (light + dark, transparent) ─────────────
+      - name: Stats card (light)
+        uses: stats-organization/github-readme-stats-action@v2
+        with:
+          card: stats
+          options: username=${{ github.repository_owner }}&show_icons=true&hide_border=true&rank_icon=github&bg_color=00000000&title_color=24292F&text_color=57606A&icon_color=24292F&ring_color=24292F
+          path: profile/stats-light.svg
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Stats card (dark)
+        uses: stats-organization/github-readme-stats-action@v2
+        with:
+          card: stats
+          options: username=${{ github.repository_owner }}&show_icons=true&hide_border=true&rank_icon=github&bg_color=00000000&title_color=F0F6FC&text_color=8B949E&icon_color=C9D1D9&ring_color=C9D1D9
+          path: profile/stats-dark.svg
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Languages card (light)
+        uses: stats-organization/github-readme-stats-action@v2
+        with:
+          card: top-langs
+          options: username=${{ github.repository_owner }}&layout=compact&langs_count=8&hide_border=true&bg_color=00000000&title_color=24292F&text_color=57606A
+          path: profile/languages-light.svg
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Languages card (dark)
+        uses: stats-organization/github-readme-stats-action@v2
+        with:
+          card: top-langs
+          options: username=${{ github.repository_owner }}&layout=compact&langs_count=8&hide_border=true&bg_color=00000000&title_color=F0F6FC&text_color=8B949E
+          path: profile/languages-dark.svg
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      # ── Contribution snake (light + dark) ───────────────────────────────
+      - name: Generate contribution snake
+        uses: Platane/snk/svg-only@v3
+        with:
+          github_user_name: ${{ github.repository_owner }}
+          outputs: |
+            profile/snake-light.svg?color_snake=#24292F&color_dots=#EBEDF0,#C9CED4,#9DA5AE,#6E7781,#32383F
+            profile/snake-dark.svg?palette=github-dark&color_snake=#F0F6FC&color_dots=#2D333B,#545D68,#768390,#ADBAC7,#F0F6FC
+
+      - name: Commit and push
+        run: |
+          git config --local user.name "GitHub Action"
+          git config --local user.email "action@github.com"
+          git add -A profile
+          git diff --staged --quiet || git commit -m "chore: update profile cards [skip ci]"
+          git push
