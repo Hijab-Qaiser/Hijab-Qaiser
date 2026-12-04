@@ -17,7 +17,7 @@
 
 ## About
 
-I'm a Computer Science student at A Level, drawn to the side of software that people rarely see but always feel. I enjoy designing APIs, shaping databases and writing the server logic that keeps an application fast and dependable, then bringing it to life with a clean interface on the front end.
+I'm an A Level Computer Science student, drawn to the side of software that people rarely see but always feel. I enjoy designing APIs, shaping databases and writing the server logic that keeps an application fast and dependable, then bringing it to life with a clean interface on the front end.
 
 Outside the classroom you'll find me solving problems in competitive programming, building something new at a hackathon, or reading through open source codebases and contributing where I can. I learn best by building, and I'm always working on the next project.
 
